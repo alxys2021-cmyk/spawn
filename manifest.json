@@ -1,29 +1,33 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Spawn Builder",
-    "description": "Строит спавн 64x64 с порталом RTP и шахтой",
-    "uuid": "50505050-6060-7070-8080-909090909090",
-    "version": [2, 1, 0],
+    "name": "Cheat Menu",
+    "description": "Чит-меню на незеритовом блоке",
+    "uuid": "60606060-7070-8080-9090-a0a0a0a0a0a0",
+    "version": [1, 0, 0],
     "min_engine_version": [1, 21, 90]
   },
   "modules": [
     {
       "type": "data",
-      "uuid": "51515151-6161-7171-8181-919191919191",
-      "version": [2, 1, 0]
+      "uuid": "61616161-7171-8181-9191-a1a1a1a1a1a1",
+      "version": [1, 0, 0]
     },
     {
       "type": "script",
       "language": "javascript",
-      "uuid": "52525252-6262-7272-8282-929292929292",
+      "uuid": "62626262-7272-8282-9292-a2a2a2a2a2a2",
       "entry": "scripts/main.js",
-      "version": [2, 1, 0]
+      "version": [1, 0, 0]
     }
   ],
   "dependencies": [
     {
       "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
       "version": "2.0.0"
     }
   ]
