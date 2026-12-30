@@ -22,12 +22,12 @@ const CHEATS = [
 const playerStates = new Map();
 const lastMenuOpen = new Map();
 const lastAttack = new Map();
-const lastPillar = new Map();
 const lastDrink = new Map();
 const lastXray = new Map();
 const lastJump360 = new Map();
 const hurtTimestamps = new Map();
 
+// ==================== СОСТОЯНИЕ ИГРОКА ====================
 function getState(player) {
   let st = playerStates.get(player.id);
   if (!st) {
@@ -49,6 +49,7 @@ function saveState(player, st) {
   try { player.setDynamicProperty("cheat_state", JSON.stringify(st)); } catch (e) {}
 }
 
+// ==================== МЕНЮ ====================
 function openMenu(player) {
   try {
     const now = Date.now();
@@ -75,17 +76,22 @@ function openMenu(player) {
       s[cheat.key] = !s[cheat.key];
       saveState(player, s);
       player.sendMessage(`${s[cheat.key] ? "§a[Чит] " : "§c[Чит] "}${cheat.name} ${s[cheat.key] ? "включён" : "выключен"}`);
-      system.run(() => openMenu(player));
-    }).catch(() => {});
-  } catch (e) {}
+      system.run(() => openMenu(player)); // Переоткрыть меню для обновления статуса
+    }).catch((err) => {
+      console.warn("[Чит-Меню] Ошибка открытия меню: " + err);
+    });
+  } catch (e) {
+    console.warn("[Чит-Меню] Ошибка в openMenu: " + e);
+  }
 }
 
+// ==================== ВЫДАЧА БЛОКА ====================
 function giveBlockIfMissing(player) {
   try {
     const inv = player.getComponent("inventory").container;
     for (let i = 0; i < inv.size; i++) {
       const it = inv.getItem(i);
-      if (it && it.typeId === BLOCK_ID) return;
+      if (it && it.typeId === BLOCK_ID) return; // Блок уже есть
     }
     const item = new ItemStack(BLOCK_ID, 1);
     item.nameTag = BLOCK_NAME;
@@ -94,24 +100,34 @@ function giveBlockIfMissing(player) {
   } catch (e) {}
 }
 
-// ==================== СПАВН ====================
+// ==================== СПАВН / ВХОД ====================
 world.afterEvents.playerSpawn.subscribe((eventData) => {
-  if (!eventData.initialSpawn) return;
   const player = eventData.player;
   getState(player);
+  // Выдаем блок при каждом спавне (входе/возрождении), если его нет
   system.run(() => {
     giveBlockIfMissing(player);
-    player.sendMessage("§c[Чит-Меню] Тебе выдан Незеритовый блок. Поставь его, чтобы открыть меню.");
+    if (eventData.initialSpawn) {
+      player.sendMessage("§c[Чит-Меню] Тебе выдан Незеритовый блок. Поставь его, чтобы открыть меню.");
+    }
   });
 });
 
-// ==================== ПОСТАНОВКА БЛОКА → МЕНЮ (блок не тратится) ====================
-world.beforeEvents.playerPlaceBlock.subscribe((eventData) => {
+// ==================== ТРИГГЕР МЕНЮ (ЧЕРЕЗ AFTER_EVENTS) ====================
+world.afterEvents.playerPlaceBlock.subscribe((eventData) => {
   try {
-    const { block, player } = eventData;
+    const block = eventData.block;
+    const player = eventData.player;
     if (!block || block.typeId !== BLOCK_ID) return;
-    eventData.cancel = true; // блок остаётся в руке
-    system.run(() => openMenu(player));
+
+    // 1. Удаляем поставленный блок
+    try { block.setType("minecraft:air"); } catch (e) {}
+
+    // 2. Возвращаем блок в инвентарь (чтобы он был "бесконечным")
+    system.run(() => {
+      giveBlockIfMissing(player);
+      openMenu(player);
+    });
   } catch (e) {}
 });
 
